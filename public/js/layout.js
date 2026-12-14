@@ -68,12 +68,12 @@ const item = (rotulo, ativo, onclick, extra = "") => el("button", {
 
 // ---------- Painel do administrador ----------
 export function shellAdmin(user, ativa, conteudo) {
-  const itens = [["clientes", "Clientes"], ["dashboard", "Visão consolidada"], ["oportunidade", "Oportunidades"]];
+  const itens = [["clientes", "Clientes"], ["dashboard", "Visão consolidada"], ["oportunidade", "Oportunidades"], ["diagnosticos", "Diagnósticos"]];
   return casca({
     itens: itens.map(([k, l]) => item(l, k === ativa, () => ir(hashAdmin(k)))),
     quem: user.email,
     acoes: () => [botaoSair()],
-    titulo: ativa === "dashboard" ? "Visão consolidada" : TITULOS_SECAO[ativa] || "Painel",
+    titulo: ativa === "dashboard" ? "Visão consolidada" : ativa === "diagnosticos" ? "Diagnósticos" : TITULOS_SECAO[ativa] || "Painel",
     subtitulo: "Painel do assessor",
     conteudo,
   });
