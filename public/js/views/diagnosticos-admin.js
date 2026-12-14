@@ -1,7 +1,7 @@
 // Painel do administrador para os diagnósticos enviados pelo formulário público.
 // Lista, relatório, edição de respostas, troca de status, impressão e exclusão (com confirmação explícita).
 import { el, setView, abrirModal, toast, acao } from "../ui.js";
-import { db, collection, doc, getDoc, getDocs, updateDoc, deleteDoc, query, orderBy } from "../firebase.js";
+import { db, functions, httpsCallable, collection, doc, getDoc, getDocs, updateDoc, deleteDoc, query, orderBy } from "../firebase.js";
 import { SECOES, validarDiagnostico } from "../diagnostico-schema.js";
 import { hashAdmin } from "../router.js";
 import { shellAdmin } from "../layout.js";
@@ -110,6 +110,21 @@ async function mostrarDetalhe(slot, id) {
     el("p", { class: "muted", style: "margin:4px 0 0" }, "Recebido em " + formatarDataHora(dados.criadoEm)),
   );
 
+  const botaoIA = el("button", {
+    type: "button",
+    class: "btn primario no-print",
+    onclick: () => confirmarAnaliseIA(id, dados.nome, () => montarDetalheAtual(slot, id)),
+  }, dados.analise ? "Gerar nova análise por IA" : "Gerar análise por IA");
+  const blocoIA = el("section", { style: "margin-bottom:18px" },
+    el("h3", { style: "margin:0 0 8px;border-bottom:1px solid var(--linha);padding-bottom:4px" }, "Análise por IA"),
+    dados.analise
+      ? el("div", {},
+        el("p", { class: "muted", style: "margin:0 0 8px" }, "Gerada em " + formatarDataHora(dados.analiseGeradaEm) + ". Revise antes de enviar ao cliente."),
+        el("div", { style: "white-space:pre-wrap;line-height:1.5" }, dados.analise))
+      : el("p", { class: "muted" }, "Ainda não há análise para este diagnóstico."),
+    el("div", { style: "margin-top:10px" }, botaoIA),
+  );
+
   const relatorio = montarRelatorio(respostas);
   const corpoRelatorio = relatorio.length
     ? relatorio.map((secao) => el("section", { style: "margin-bottom:18px" },
@@ -119,7 +134,7 @@ async function mostrarDetalhe(slot, id) {
     ))
     : el("p", { class: "muted" }, "Este diagnóstico ainda não tem respostas preenchidas.");
 
-  slot.replaceChildren(el("div", {}, barra, statusBotoes, cabecalho, corpoRelatorio));
+  slot.replaceChildren(el("div", {}, barra, statusBotoes, cabecalho, blocoIA, corpoRelatorio));
 }
 
 // Recarrega o detalhe depois de uma alteração (sem sair da página).
@@ -218,4 +233,46 @@ function abrirExclusao(id, nome, aoExcluir) {
       ),
     ],
   });
+}
+
+// Gera a análise pela função. Pede confirmação antes, porque cada chamada usa a API paga da Anthropic.
+function confirmarAnaliseIA(id, nome, aoConcluir) {
+  const modal = abrirModal({
+    titulo: "Gerar análise por IA",
+    conteudo: [
+      el("p", {}, "A IA vai ler as respostas de " + (nome || "este cliente") + " e escrever uma análise em português."),
+      el("p", { class: "muted" }, "Cada geração tem custo na API da Anthropic. A análise anterior só é trocada se a nova chegar completa."),
+      el("div", { style: "display:flex;gap:8px;justify-content:flex-end;margin-top:12px" },
+        el("button", { type: "button", class: "btn", onclick: () => modal.fechar() }, "Cancelar"),
+        el("button", {
+          type: "button",
+          class: "btn primario",
+          onclick: (e) => acao(e.currentTarget, async () => {
+            const gerar = httpsCallable(functions, "gerarAnaliseDiagnostico", { timeout: 120000 });
+            try {
+              await gerar({ diagnosticoId: id });
+            } catch (err) {
+              console.error(err);
+              modal.fechar();
+              toast(mensagemErroIA(err));
+              return;
+            }
+            modal.fechar();
+            toast("Análise gerada.");
+            aoConcluir();
+          }),
+        }, "Gerar"),
+      ),
+    ],
+  });
+}
+
+// Mensagem curta para o administrador, sem detalhes técnicos.
+function mensagemErroIA(err) {
+  const code = err && err.code ? String(err.code) : "";
+  if (code.endsWith("resource-exhausted")) return "A IA atingiu o limite de uso. Tente em alguns minutos.";
+  if (code.endsWith("failed-precondition")) return err.message || "A IA não está pronta para uso.";
+  if (code.endsWith("unavailable") || code.endsWith("internal")) return err.message || "A IA está indisponível. A análise anterior foi mantida.";
+  if (code.endsWith("permission-denied") || code.endsWith("unauthenticated")) return "Sem permissão para gerar a análise.";
+  return "Não foi possível gerar a análise. Tente novamente.";
 }
