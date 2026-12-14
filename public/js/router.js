@@ -26,6 +26,7 @@ import { montarAposentadoria } from "./views/aposentadoria.js";
 import { montarClientes, montarConsolidado } from "./views/admin.js";
 import { telaOportunidade } from "./views/oportunidade.js";
 import { telaRelatorio } from "./views/relatorio.js";
+import { telaDiagnostico, telaObrigado } from "./views/diagnostico-publico.js";
 
 export const FERRAMENTAS = ["metas", "aposentadoria", "open-finance"];
 export const SECOES_CLIENTE = ["inicio", "dashboard", "lancamento", "receitas", "patrimonio", "credito", "protecao", "home", "relatorio", ...FERRAMENTAS];
@@ -141,8 +142,27 @@ async function contextoCliente(email) {
 // ---------- Renderização ----------
 const carregando = () => el("div", {}, el("p", { class: "muted" }, "Carregando..."));
 
+// Páginas públicas (sem login): formulário de diagnóstico e confirmação do envio.
+let publicaAtiva = null;
+function rotaPublica() {
+  const h = location.hash.replace(/^#/, "");
+  if (h === "/diagnostico") return "diagnostico";
+  if (h === "/obrigado") return "obrigado";
+  return null;
+}
+
 async function renderizar() {
   const token = ++seq;
+  const publica = rotaPublica();
+  if (publica) {
+    // Só redesenha ao entrar na página: o estado de login chega depois e não pode apagar o formulário.
+    if (publicaAtiva !== publica) {
+      publicaAtiva = publica;
+      setView(publica === "obrigado" ? telaObrigado() : telaDiagnostico());
+    }
+    return;
+  }
+  publicaAtiva = null;
   if (!authPronto) return;
   const user = auth.currentUser;
   if (!user) return renderLogin();
@@ -252,7 +272,7 @@ export function iniciar() {
     authPronto = true;
     perfil = null;
     contextos.clear();
-    if (!user) {
+    if (!user && !rotaPublica()) {
       seq++;
       return renderLogin();
     }

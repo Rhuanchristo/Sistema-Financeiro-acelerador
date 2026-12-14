@@ -300,6 +300,45 @@
       .inicio-hero-lado { min-width:0; }
       .inicio-grid { grid-template-columns:1fr; }
     }
+
+    /* ---------- Formulário público de diagnóstico (#/diagnostico) ---------- */
+    .diag-pagina { min-height:100vh; background:var(--offwhite); }
+    .diag-topo { display:flex; align-items:center; justify-content:space-between; max-width:880px; margin:0 auto; padding:22px 16px; border-bottom:1px solid var(--linha); }
+    .diag-topo img { height:40px; width:auto; display:block; }
+    .diag-sigilo { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--cinza-texto); }
+    .diag-conteudo { max-width:880px; margin:0 auto; padding:28px 16px 48px; }
+    .diag-intro { background:var(--card); border:1px solid var(--linha); border-radius:var(--raio); padding:22px 24px; margin-bottom:24px; }
+    .diag-intro h1 { font-family:var(--serif); font-weight:500; font-size:34px; line-height:1.15; margin:0 0 10px; color:var(--verde-profundo); }
+    .diag-intro p { margin:0; color:var(--cinza-texto); font-size:14px; }
+    .diag-progresso { margin-bottom:20px; }
+    .diag-progresso-texto { display:flex; justify-content:space-between; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--cinza-texto); margin-bottom:8px; }
+    .diag-barra { height:4px; background:var(--areia); border-radius:4px; overflow:hidden; }
+    .diag-barra-cheia { height:100%; background:var(--dourado); transition:width .4s ease; }
+    .diag-cartao { background:var(--card); border:1px solid var(--linha); border-radius:var(--raio); padding:26px 24px; }
+    .diag-cartao h2 { font-family:var(--serif); font-weight:500; font-size:30px; margin:0 0 6px; color:var(--verde-profundo); }
+    .diag-descricao { margin:0 0 20px; color:var(--cinza-texto); font-size:14px; }
+    .diag-grade { display:grid; grid-template-columns:1fr; gap:16px; }
+    @media (min-width:700px) { .diag-grade { grid-template-columns:1fr 1fr; } .diag-largo { grid-column:1 / -1; } }
+    .diag-campo { display:flex; flex-direction:column; min-width:0; }
+    .diag-campo label { font-size:12px; font-weight:500; letter-spacing:.04em; text-transform:uppercase; color:var(--carvao); margin-bottom:6px; gap:0; }
+    .diag-campo input, .diag-campo select, .diag-campo textarea { width:100%; font:400 14px var(--sans); padding:10px 12px; border:1px solid var(--linha); border-radius:8px; background:#fff; color:var(--carvao); }
+    .diag-campo textarea { min-height:96px; resize:vertical; }
+    .diag-campo input:focus, .diag-campo select:focus, .diag-campo textarea:focus { outline:2px solid var(--verde-claro); outline-offset:0; border-color:transparent; }
+    .diag-com-erro input, .diag-com-erro select, .diag-com-erro textarea { border-color:var(--vermelho); }
+    .diag-erro { color:var(--vermelho); font-size:12px; margin-top:5px; }
+    .diag-nav { display:flex; flex-direction:column-reverse; gap:12px; justify-content:space-between; margin-top:26px; padding-top:20px; border-top:1px solid var(--linha); }
+    @media (min-width:600px) { .diag-nav { flex-direction:row; align-items:center; } }
+    .diag-nav button { width:100%; padding:12px 18px; }
+    @media (min-width:600px) { .diag-nav button { width:auto; } }
+    .diag-enviar { background:var(--dourado) !important; border-color:var(--dourado) !important; color:var(--verde-profundo) !important; font-weight:600; }
+    .diag-enviar:hover { opacity:.9; }
+    .diag-rodape { text-align:center; font-size:12px; color:var(--cinza-texto); margin-top:22px; }
+    .diag-obrigado { text-align:center; padding-top:48px; }
+    .diag-obrigado h1 { font-family:var(--serif); font-weight:500; font-size:40px; color:var(--verde-profundo); margin:22px 0 14px; }
+    .diag-obrigado p { color:var(--cinza-texto); max-width:520px; margin:0 auto; }
+    .diag-check { margin:0 auto; width:64px; height:64px; border-radius:50%; border:1px solid var(--dourado); background:color-mix(in srgb, var(--dourado) 12%, transparent); color:var(--dourado); font-size:30px; line-height:62px; }
+    .diag-voltar { display:inline-block; margin-top:34px; padding:11px 22px; border:1px solid var(--linha); border-radius:var(--raio); background:var(--card); color:var(--verde-profundo); text-decoration:none; font-weight:500; }
+    .diag-voltar:hover { border-color:var(--verde-profundo); }
   </style>
   <link rel="stylesheet" href="./css/print.css" media="print" />
 </head>
