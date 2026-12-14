@@ -99,6 +99,43 @@ service cloud.firestore {
       }
     }
 
+    // Diagnósticos do formulário público (cliente sem login). Visitante só cria um envio validado;
+    // leitura, edição e exclusão ficam somente com o administrador verificado.
+    function respostasDiagnosticoValidas(r) {
+      return r.keys().hasOnly(['full_name', 'birth_date', 'age', 'cpf', 'phone', 'email', 'profession', 'company', 'category', 'education', 'address', 'cep', 'housing', 'assets', 'marital_status', 'marriage_regime', 'spouse_name', 'spouse_birth', 'spouse_cpf', 'spouse_profession', 'dependents', 'biggest_challenge', 'biggest_fear', 'biggest_desire', 'retire_age', 'inss_contribution', 'retire_income', 'retire_preparation', 'upcoming_asset', 'upcoming_asset_value', 'upcoming_asset_date', 'upcoming_asset_payment', 'life_projects', 'monthly_income', 'exp_food', 'exp_transport', 'exp_home', 'exp_education', 'exp_taxes', 'exp_pensions', 'exp_health', 'exp_pets', 'exp_family', 'exp_leisure', 'exp_personal', 'exp_clothing', 'exp_donations', 'exp_domestic', 'exp_maintenance', 'exp_subscriptions', 'exp_trips', 'exp_gifts', 'exp_holidays', 'exp_other', 'past_purchases', 'debts', 'debt_installments', 'upcoming_invoices', 'weight_height', 'smokes', 'drinks', 'pre_existing', 'continuous_meds', 'physical_activity', 'insurances', 'employer_benefits', 'fgts_balance', 'spouse_health', 'has_private_pension', 'pension_cnpj', 'pension_type', 'pension_amount', 'pension_contrib_frequency', 'pension_contrib_amount', 'estimated_patrimony', 'financial_overview', 'investment_locations', 'brokerage', 'fixed_income', 'variable_income', 'private_pension_details', 'contribution_frequency', 'contribution_amount', 'investment_strategy', 'decision_process', 'redemption_criteria', 'knowledge_level', 'liquidity_need', 'risk_perception', 'investment_types']);
+    }
+
+    function envioDiagnosticoValido() {
+      return request.resource.data.keys().hasOnly(['nome', 'email', 'telefone', 'respostas', 'status', 'criadoEm'])
+        && request.resource.data.keys().hasAll(['nome', 'email', 'telefone', 'respostas', 'status', 'criadoEm'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() >= 2
+        && request.resource.data.nome.size() <= 200
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 200
+        && (request.resource.data.email == '' || request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$'))
+        && request.resource.data.telefone is string
+        && request.resource.data.telefone.size() <= 40
+        && request.resource.data.respostas is map
+        && respostasDiagnosticoValidas(request.resource.data.respostas)
+        && request.resource.data.status == 'novo'
+        && request.resource.data.criadoEm == request.time
+        && request.resource.size() <= 60000;
+    }
+
+    match /diagnosticos/{idDiagnostico} {
+      allow create: if envioDiagnosticoValido();
+      allow read, delete: if isAdmin();
+      // Edição pelo administrador: não altera a data de criação, não cria campos fora da lista e não grava análise sem texto.
+      allow update: if isAdmin()
+        && request.resource.data.status in ['novo', 'analisado', 'arquivado']
+        && request.resource.data.criadoEm == resource.data.criadoEm
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'telefone', 'respostas', 'status', 'criadoEm', 'analise', 'analiseGeradaEm'])
+        && request.resource.data.respostas is map
+        && respostasDiagnosticoValidas(request.resource.data.respostas)
+        && (!('analise' in request.resource.data) || (request.resource.data.analise is string && request.resource.data.analise.size() <= 60000));
+    }
+
     // Consultas collectionGroup (visão consolidada e Oportunidade): somente admin.
     match /{path=**}/lancamentos/{id} { allow read: if isAdmin(); }
     match /{path=**}/patrimonio/{id} { allow read: if isAdmin(); }

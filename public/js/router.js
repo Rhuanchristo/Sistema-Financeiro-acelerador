@@ -26,10 +26,12 @@ import { montarAposentadoria } from "./views/aposentadoria.js";
 import { montarClientes, montarConsolidado } from "./views/admin.js";
 import { telaOportunidade } from "./views/oportunidade.js";
 import { telaRelatorio } from "./views/relatorio.js";
+import { telaDiagnostico, telaObrigado } from "./views/diagnostico-publico.js";
+import { montarDiagnosticosAdmin } from "./views/diagnosticos-admin.js";
 
 export const FERRAMENTAS = ["metas", "aposentadoria", "open-finance"];
 export const SECOES_CLIENTE = ["inicio", "dashboard", "lancamento", "receitas", "patrimonio", "credito", "protecao", "home", "relatorio", ...FERRAMENTAS];
-export const SECOES_ADMIN = ["clientes", "dashboard", "oportunidade"];
+export const SECOES_ADMIN = ["clientes", "dashboard", "oportunidade", "diagnosticos"];
 
 const MSG_SEM_ACESSO = "Este e-mail não tem acesso ao sistema. Fale com o administrador.";
 
@@ -60,6 +62,7 @@ export function lerRota(hash = location.hash) {
   if ((m = h.match(/^\/ferramenta\/([a-z-]+)(?:\?cliente=(.+))?$/))) {
     return { tipo: "ferramenta", ferramenta: m[1], cliente: m[2] ? decodificar(m[2]) : null };
   }
+  if ((m = h.match(/^\/admin\/diagnosticos\/([A-Za-z0-9_-]{5,128})$/))) return { tipo: "admin", secao: "diagnosticos", id: m[1] };
   if ((m = h.match(/^\/admin\/([a-z]+)$/)) && SECOES_ADMIN.includes(m[1])) return { tipo: "admin", secao: m[1] };
   if ((m = h.match(/^\/cliente\/([^/?]+)\/([a-z-]+)$/)) && SECOES_CLIENTE.includes(m[2]) && decodificar(m[1])) {
     return { tipo: "clienteAdmin", email: decodificar(m[1]), secao: m[2] };
@@ -141,8 +144,27 @@ async function contextoCliente(email) {
 // ---------- Renderização ----------
 const carregando = () => el("div", {}, el("p", { class: "muted" }, "Carregando..."));
 
+// Páginas públicas (sem login): formulário de diagnóstico e confirmação do envio.
+let publicaAtiva = null;
+function rotaPublica() {
+  const h = location.hash.replace(/^#/, "");
+  if (h === "/diagnostico") return "diagnostico";
+  if (h === "/obrigado") return "obrigado";
+  return null;
+}
+
 async function renderizar() {
   const token = ++seq;
+  const publica = rotaPublica();
+  if (publica) {
+    // Só redesenha ao entrar na página: o estado de login chega depois e não pode apagar o formulário.
+    if (publicaAtiva !== publica) {
+      publicaAtiva = publica;
+      setView(publica === "obrigado" ? telaObrigado() : telaDiagnostico());
+    }
+    return;
+  }
+  publicaAtiva = null;
   if (!authPronto) return;
   const user = auth.currentUser;
   if (!user) return renderLogin();
@@ -166,7 +188,7 @@ async function renderizar() {
       return redirecionar("#/" + tipo);
     }
     if (perfil.tipo === "admin") {
-      if (rota.tipo === "admin") return await renderAdmin(rota.secao);
+      if (rota.tipo === "admin") return await renderAdmin(rota.secao, rota.id);
       if (rota.tipo === "clienteAdmin") {
         const ctx = await contextoCliente(rota.email);
         if (token !== seq) return;
@@ -184,7 +206,11 @@ async function renderizar() {
   }
 }
 
-async function renderAdmin(secao) {
+async function renderAdmin(secao, id) {
+  if (secao === "diagnosticos") {
+    // A própria tela monta a casca do administrador (lista ou detalhe).
+    return montarDiagnosticosAdmin(perfil.user, carregando(), id || null);
+  }
   const slot = carregando();
   setView(shellAdmin(perfil.user, secao, slot));
   if (secao === "dashboard") return montarConsolidado(slot);
@@ -252,7 +278,7 @@ export function iniciar() {
     authPronto = true;
     perfil = null;
     contextos.clear();
-    if (!user) {
+    if (!user && !rotaPublica()) {
       seq++;
       return renderLogin();
     }

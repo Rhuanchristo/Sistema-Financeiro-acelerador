@@ -3,3 +3,6 @@ node_modules/
 .*.js
 *.backup.js
 *.log
+.env
+.env.*
+functions/.secret.local
