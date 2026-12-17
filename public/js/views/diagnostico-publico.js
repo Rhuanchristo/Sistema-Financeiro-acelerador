@@ -66,6 +66,12 @@ export function telaDiagnostico() {
   let errosVisiveis = [];
   let enviando = false;
   let consentimento = false;
+  // Campo oculto (honeypot): pessoas não veem nem preenchem. Robôs que preenchem todos os campos caem aqui.
+  // Se vier preenchido, o envio é descartado sem aviso, e a tela de agradecimento aparece normalmente.
+  const armadilha = el("input", {
+    type: "text", name: "site_confirmacao", tabindex: "-1", autocomplete: "off", "aria-hidden": "true",
+    style: "position:absolute;left:-10000px;width:1px;height:1px;opacity:0;",
+  });
 
   const pagina = el("div", { class: "diag-pagina" });
   const cabecalho = el("header", { class: "diag-topo" },
@@ -99,6 +105,11 @@ export function telaDiagnostico() {
 
   async function enviar() {
     if (enviando) return;
+    if (armadilha.value.trim() !== "") {
+      apagarRascunho();
+      ir("#/obrigado");
+      return;
+    }
     if (!consentimento) {
       toast("Leia e aceite o tratamento dos seus dados para enviar.");
       return;
@@ -180,6 +191,7 @@ export function telaDiagnostico() {
     pagina.replaceChildren(
       cabecalho,
       el("main", { class: "diag-conteudo" },
+        armadilha,
         etapa === 0 ? el("div", { class: "diag-intro" },
           el("h1", {}, "Diagnóstico Financeiro"),
           el("p", {}, "Este formulário é sigiloso. Quanto maior a riqueza de informações, mais assertivo será o diagnóstico. Solicito a gentileza de enviar suas respostas em até 48 horas antes da nossa primeira reunião. Seu progresso é salvo automaticamente neste navegador."),
