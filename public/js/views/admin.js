@@ -8,6 +8,7 @@ import { resumoAno, entidadeDe, projetar, PARAMS_APOSENT, PARAMETROS_PF } from "
 import { carregarUsuarios, carregarParametros, excluirDadosUsuario, SUBCOLECOES_USUARIO } from "../data.js";
 import { el, kpi, acao, abrirModal, toast, confirmar } from "../ui.js";
 import { ir, recarregar } from "../router.js";
+import { registrarAuditoria } from "../auditoria.js";
 
 const URL_SISTEMA = "https://dashboard-financeiro-faaa2.web.app";
 const DIAS_SEM_ATIVIDADE = 30;
@@ -127,6 +128,7 @@ export async function montarClientes(user, conteudo) {
           class: "ghost",
           onclick: async () => {
             await updateDoc(doc(db, "users", u.email), { ativo: !u.ativo });
+            await registrarAuditoria("usuario.ativo", "users/" + u.email, { ativo: !u.ativo });
             recarregar();
           },
         }, u.ativo ? "Desativar" : "Ativar"),
@@ -166,6 +168,7 @@ export async function montarClientes(user, conteudo) {
       onclick: async () => {
         if (!(await confirmar("Remover " + a + " da lista de administradores?"))) return;
         await deleteDoc(doc(db, "admins", a));
+        await registrarAuditoria("admin.remover", "admins/" + a, {});
         recarregar();
       },
     }, "Remover"),
@@ -178,6 +181,7 @@ export async function montarClientes(user, conteudo) {
         const key = emailKey(emailAdmin.value);
         if (!key.includes("@")) return toast("Informe um e-mail válido.");
         await setDoc(doc(db, "admins", key), { email: key, criadoEm: new Date().toISOString() });
+        await registrarAuditoria("admin.adicionar", "admins/" + key, {});
         recarregar();
       }),
     }, "Adicionar admin"),
@@ -269,6 +273,7 @@ async function excluirUsuario(u) {
   if (!(await confirmar("Excluir " + nome + "? Todos os lançamentos, o patrimônio, as metas e os projetos dele serão apagados. Esta ação não pode ser desfeita."))) return;
   try {
     await excluirDadosUsuario(u.email);
+    await registrarAuditoria("usuario.excluir", "users/" + u.email, {});
     recarregar();
   } catch (err) {
     console.error(err);

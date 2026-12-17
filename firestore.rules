@@ -144,6 +144,20 @@ service cloud.firestore {
     }
 
     // Consultas collectionGroup (visão consolidada e Oportunidade): somente admin.
+    // Auditoria: o administrador só cria e lê. Nada é alterado nem apagado depois de gravado.
+    match /auditoria/{idAuditoria} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['acao', 'alvo', 'ator', 'detalhes', 'criadoEm'])
+        && request.resource.data.keys().hasAll(['acao', 'alvo', 'ator', 'detalhes', 'criadoEm'])
+        && request.resource.data.ator == myEmail()
+        && request.resource.data.criadoEm == request.time
+        && request.resource.data.acao in ['diagnostico.status', 'diagnostico.editar', 'diagnostico.excluir', 'usuario.ativo', 'usuario.excluir', 'admin.adicionar', 'admin.remover']
+        && request.resource.data.alvo is string && request.resource.data.alvo.size() <= 300
+        && request.resource.data.detalhes is map;
+      allow update, delete: if false;
+    }
+
     match /{path=**}/lancamentos/{id} { allow read: if isAdmin(); }
     match /{path=**}/patrimonio/{id} { allow read: if isAdmin(); }
     match /{path=**}/projetos/{id} { allow read: if isAdmin(); }
