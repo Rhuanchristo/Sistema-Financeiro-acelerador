@@ -2,7 +2,7 @@
 // Não importa Firebase: o script de linha de comando (scripts/analisar-local.mjs) cuida do banco.
 import { spawn } from "node:child_process";
 import { promptSistema } from "./prompt.js";
-import { montarContexto } from "./analise.js";
+import { montarContexto, primeiroNome } from "./analise.js";
 
 export const TAMANHO_MIN_ANALISE = 200;
 export const TAMANHO_MAX_ANALISE = 60000;
@@ -10,7 +10,7 @@ export const INSTRUCAO_CLI = "Siga as instruções recebidas na entrada e respon
 
 // Monta o texto que vai para o Claude Code: instruções de sistema + respostas do cliente.
 export function montarEntrada(diagnostico) {
-  const nome = String(diagnostico?.nome || diagnostico?.respostas?.full_name || "cliente");
+  const nome = primeiroNome(diagnostico?.nome || diagnostico?.respostas?.full_name);
   const contexto = montarContexto(diagnostico?.respostas);
   if (!contexto) throw new Error("Diagnóstico sem respostas preenchidas.");
   return { sistema: promptSistema(nome), usuario: `Respostas do cliente ${nome}:\n${contexto}` };

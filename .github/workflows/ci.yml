@@ -12,7 +12,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       # O emulador do Firestore precisa de Java.
@@ -26,8 +26,14 @@ jobs:
       - name: Sintaxe dos módulos do site
         run: for f in $(find public -name '*.js'); do node --input-type=module --check < "$f" || exit 1; done
 
-      - name: Testes de formatação e cálculo
+      - name: Testes de formatação, cálculo e cópia do schema
         run: npm test
 
       - name: Testes das regras do Firestore (emulador)
-        run: npx --yes firebase-tools emulators:exec --only firestore --project demo-financeiro-teste "npm run test:rules"
+        run: npx --yes firebase-tools@14 emulators:exec --only firestore --project demo-financeiro-teste "npm run test:rules"
+
+      - name: Instalar dependências das funções
+        run: npm ci --prefix functions
+
+      - name: Testes unitários das funções (análise e minimização)
+        run: node --test functions/test/analise.test.mjs functions/test/analise-local.test.mjs functions/test/minimizacao.test.mjs

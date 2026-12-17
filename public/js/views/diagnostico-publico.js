@@ -10,6 +10,9 @@ import { ir } from "../router.js";
 const RASCUNHO = "diagnostico_draft_v1";
 // Limite do envio nas regras (60 KB). Acima disso o documento seria recusado sem mensagem clara.
 const TAMANHO_MAX_ENVIO = 55000;
+// Versão do texto de consentimento. Se o texto mudar, troque a versão e atualize as regras (firestore.rules).
+const VERSAO_CONSENTIMENTO = "v1";
+const TEXTO_CONSENTIMENTO = "Concordo que a consultoria Acelerador Patrimonial use as informações deste formulário, inclusive dados pessoais, financeiros e de saúde, para elaborar meu diagnóstico patrimonial. Sei que posso pedir a correção ou a exclusão dos meus dados a qualquer momento, pelo canal de contato da consultoria.";
 
 function lerRascunho() {
   try {
@@ -62,6 +65,7 @@ export function telaDiagnostico() {
   let etapa = Number.isInteger(rascunho?.etapa) && rascunho.etapa >= 0 && rascunho.etapa < SECOES.length ? rascunho.etapa : 0;
   let errosVisiveis = [];
   let enviando = false;
+  let consentimento = false;
 
   const pagina = el("div", { class: "diag-pagina" });
   const cabecalho = el("header", { class: "diag-topo" },
@@ -95,6 +99,10 @@ export function telaDiagnostico() {
 
   async function enviar() {
     if (enviando) return;
+    if (!consentimento) {
+      toast("Leia e aceite o tratamento dos seus dados para enviar.");
+      return;
+    }
     const { ok, erros, dados } = validarDiagnostico(respostas);
     if (!ok) {
       // Leva a pessoa à primeira etapa com erro.
@@ -113,6 +121,8 @@ export function telaDiagnostico() {
       respostas: dados,
       status: "novo",
       criadoEm: serverTimestamp(),
+      // A data de aceite é o próprio criadoEm. As regras exigem este campo com aceite verdadeiro.
+      consentimento: { aceito: true, versao: VERSAO_CONSENTIMENTO },
     };
     const tamanho = new Blob([JSON.stringify(registro)]).size;
     if (tamanho > TAMANHO_MAX_ENVIO) {
@@ -156,6 +166,17 @@ export function telaDiagnostico() {
     });
 
     const ultima = etapa === total - 1;
+    // Na última etapa, o envio só libera depois do aceite do tratamento dos dados.
+    const botaoEnviar = el("button", {
+      type: "button", class: "diag-enviar", disabled: enviando || !consentimento, onclick: enviar,
+    }, enviando ? "Enviando..." : "Enviar diagnóstico");
+    const consentimentoBloco = el("label", { class: "diag-consentimento", for: "diag-consentimento" },
+      el("input", {
+        type: "checkbox", id: "diag-consentimento", checked: consentimento || null,
+        onchange: (e) => { consentimento = e.target.checked; botaoEnviar.disabled = enviando || !consentimento; },
+      }),
+      el("span", {}, TEXTO_CONSENTIMENTO),
+    );
     pagina.replaceChildren(
       cabecalho,
       el("main", { class: "diag-conteudo" },
@@ -171,10 +192,11 @@ export function telaDiagnostico() {
           el("h2", {}, secao.title),
           secao.description ? el("p", { class: "diag-descricao" }, secao.description) : null,
           el("div", { class: "diag-grade" }, ...campos),
+          ultima ? consentimentoBloco : null,
           el("div", { class: "diag-nav" },
             el("button", { type: "button", class: "ghost", disabled: etapa === 0 || enviando, onclick: () => irPara(etapa - 1) }, "← Voltar"),
             ultima
-              ? el("button", { type: "button", class: "diag-enviar", disabled: enviando, onclick: enviar }, enviando ? "Enviando..." : "Enviar diagnóstico")
+              ? botaoEnviar
               : el("button", { type: "button", onclick: proxima }, "Próxima etapa →"),
           ),
         ),

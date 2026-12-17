@@ -106,8 +106,12 @@ service cloud.firestore {
     }
 
     function envioDiagnosticoValido() {
-      return request.resource.data.keys().hasOnly(['nome', 'email', 'telefone', 'respostas', 'status', 'criadoEm'])
-        && request.resource.data.keys().hasAll(['nome', 'email', 'telefone', 'respostas', 'status', 'criadoEm'])
+      return request.resource.data.keys().hasOnly(['nome', 'email', 'telefone', 'respostas', 'status', 'criadoEm', 'consentimento'])
+        && request.resource.data.keys().hasAll(['nome', 'email', 'telefone', 'respostas', 'status', 'criadoEm', 'consentimento'])
+        // Aceite do tratamento dos dados (texto v1 do formulário público) é obrigatório.
+        && request.resource.data.consentimento is map
+        && request.resource.data.consentimento.aceito == true
+        && request.resource.data.consentimento.versao == 'v1'
         && request.resource.data.nome is string
         && request.resource.data.nome.size() >= 2
         && request.resource.data.nome.size() <= 200
@@ -130,9 +134,12 @@ service cloud.firestore {
       allow update: if isAdmin()
         && request.resource.data.status in ['novo', 'analisado', 'arquivado']
         && request.resource.data.criadoEm == resource.data.criadoEm
-        && request.resource.data.keys().hasOnly(['nome', 'email', 'telefone', 'respostas', 'status', 'criadoEm', 'analise', 'analiseGeradaEm'])
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'telefone', 'respostas', 'status', 'criadoEm', 'consentimento', 'analise', 'analiseGeradaEm'])
         && request.resource.data.respostas is map
         && respostasDiagnosticoValidas(request.resource.data.respostas)
+        // O aceite registrado pela pessoa não pode ser alterado pelo administrador.
+        && ((!('consentimento' in resource.data) && !('consentimento' in request.resource.data))
+          || ('consentimento' in resource.data && request.resource.data.consentimento == resource.data.consentimento))
         && (!('analise' in request.resource.data) || (request.resource.data.analise is string && request.resource.data.analise.size() <= 60000));
     }
 
