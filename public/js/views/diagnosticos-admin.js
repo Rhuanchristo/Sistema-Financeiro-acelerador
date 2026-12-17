@@ -5,6 +5,7 @@ import { db, collection, doc, getDoc, getDocs, updateDoc, deleteDoc, query, orde
 import { SECOES, validarDiagnostico } from "../diagnostico-schema.js";
 import { hashAdmin } from "../router.js";
 import { shellAdmin } from "../layout.js";
+import { registrarAuditoria } from "../auditoria.js";
 import {
   resumirDiagnosticos, rotuloStatus, montarRelatorio, formatarDataHora, respostasDoFormulario,
 } from "../diagnosticos-admin-logic.js";
@@ -98,6 +99,7 @@ async function mostrarDetalhe(slot, id) {
         class: "btn",
         onclick: (e) => acao(e.currentTarget, async () => {
           await updateDoc(doc(db, "diagnosticos", id), { status: s });
+          await registrarAuditoria("diagnostico.status", "diagnosticos/" + id, { statusNovo: s });
           toast("Status atualizado para " + rotuloStatus(s) + ".");
           montarDetalheAtual(slot, id);
         }),
@@ -193,6 +195,7 @@ function abrirEdicao(id, respostasAtuais, aoSalvar) {
               telefone: v.dados.phone || "",
               respostas: v.dados,
             });
+            await registrarAuditoria("diagnostico.editar", "diagnosticos/" + id, {});
             modal.fechar();
             toast("Respostas salvas.");
             aoSalvar();
@@ -225,6 +228,7 @@ function abrirExclusao(id, nome, aoExcluir) {
               return;
             }
             await deleteDoc(doc(db, "diagnosticos", id));
+            await registrarAuditoria("diagnostico.excluir", "diagnosticos/" + id, {});
             modal.fechar();
             toast("Diagnóstico excluído.");
             aoExcluir();
