@@ -32,7 +32,7 @@ function cardParametros(ctx, params) {
     const impostoPct = lerPct(imposto);
     const comissaoPct = lerPct(comissao);
     if (!(impostoPct >= 0 && impostoPct <= 1) || !(comissaoPct >= 0 && comissaoPct <= 1)) {
-      alert("Informe percentuais entre 0 e 100.");
+      toast("Informe percentuais entre 0 e 100.");
       return;
     }
     await setDoc(doc(db, "users", ctx.email, "config", "parametros"), { impostoPct, comissaoPct }, { merge: true });

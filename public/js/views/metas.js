@@ -2,7 +2,7 @@
 import { db, doc, addDoc, updateDoc, deleteDoc, collection } from "../firebase.js";
 import { brl, num, addMeses, mesNome, mesAtual, mesesEntre } from "../format.js";
 import { listar } from "../data.js";
-import { el, kpi, acao, abrirModal, toast, campoMes } from "../ui.js";
+import { el, kpi, acao, abrirModal, toast, campoMes, confirmar } from "../ui.js";
 import { recarregar } from "../router.js";
 
 // Executa uma gravação; se falhar mostra mensagem amigável e devolve false.
@@ -98,10 +98,10 @@ function modalEditar(ctx, m) {
   const modal = abrirModal({ titulo: "Editar meta", largura: 560 });
 
   const salvar = async () => {
-    if (!nome.value.trim()) return alert("Informe o nome da meta.");
-    if (!(num(alvo.value) > 0)) return alert("Informe um valor alvo maior que zero.");
-    if (!valorValido(atual.value) || num(atual.value) < 0) return alert("Informe um valor acumulado válido.");
-    if (!prazo.value) return alert("Informe o prazo.");
+    if (!nome.value.trim()) return toast("Informe o nome da meta.");
+    if (!(num(alvo.value) > 0)) return toast("Informe um valor alvo maior que zero.");
+    if (!valorValido(atual.value) || num(atual.value) < 0) return toast("Informe um valor acumulado válido.");
+    if (!prazo.value) return toast("Informe o prazo.");
     const ok = await gravar(() => updateDoc(doc(db, "users", ctx.email, "metas", m.id), {
       nome: nome.value.trim(),
       valorAlvo: num(alvo.value),
@@ -137,8 +137,8 @@ function modalAporte(ctx, m) {
 
   const salvar = async () => {
     const v = num(valor.value);
-    if (!(v > 0)) return alert("Informe um valor de aporte maior que zero.");
-    if (!(num(m.valorAlvo) > 0)) return alert("Esta meta está sem valor alvo. Edite a meta antes de registrar o aporte.");
+    if (!(v > 0)) return toast("Informe um valor de aporte maior que zero.");
+    if (!(num(m.valorAlvo) > 0)) return toast("Esta meta está sem valor alvo. Edite a meta antes de registrar o aporte.");
     const novo = Math.round((num(m.valorManual ?? m.valorAtual) + v) * 100) / 100;
     const ok = await gravar(() => updateDoc(doc(db, "users", ctx.email, "metas", m.id), {
       valorAlvo: num(m.valorAlvo),
@@ -180,10 +180,10 @@ export async function telaMetas(ctx) {
   const imagemNova = campoImagem(null);
 
   const salvar = async () => {
-    if (!nome.value.trim()) return alert("Informe o nome da meta.");
-    if (!(num(alvo.value) > 0)) return alert("Informe o valor da meta.");
-    if (!valorValido(atual.value) || num(atual.value) < 0) return alert("Informe um valor guardado válido.");
-    if (!prazo.value) return alert("Informe o prazo.");
+    if (!nome.value.trim()) return toast("Informe o nome da meta.");
+    if (!(num(alvo.value) > 0)) return toast("Informe o valor da meta.");
+    if (!valorValido(atual.value) || num(atual.value) < 0) return toast("Informe um valor guardado válido.");
+    if (!prazo.value) return toast("Informe o prazo.");
     const ok = await gravar(() => addDoc(collection(db, "users", ctx.email, "metas"), {
       nome: nome.value.trim(),
       valorAlvo: num(alvo.value),
@@ -206,7 +206,7 @@ export async function telaMetas(ctx) {
     const progresso = num(m.valorAlvo) ? Math.min(1, num(m.valorAtual) / num(m.valorAlvo)) : 0;
 
     const excluir = async () => {
-      if (!confirm("Excluir esta meta?")) return;
+      if (!(await confirmar("Excluir esta meta?", "Excluir"))) return;
       const ok = await gravar(() => deleteDoc(doc(db, "users", ctx.email, "metas", m.id)),
         "Não foi possível excluir a meta. Tente novamente.");
       if (ok) recarregar();

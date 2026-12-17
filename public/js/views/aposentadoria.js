@@ -6,7 +6,7 @@ import {
   nomeTipo, nomePrioridade, descricaoForma, ocorrenciasProjeto, projetar,
 } from "../calc.js";
 import { carregarPatrimonio, listar } from "../data.js";
-import { el, abrirModal, acao } from "../ui.js";
+import { el, abrirModal, acao, confirmar } from "../ui.js";
 import { recarregar } from "../router.js";
 
 let graficoSimulacao = null;
@@ -202,7 +202,7 @@ async function telaAposentadoria(ctx) {
       rentabilidadeReal: num(p.rentabilidadeReal),
       atualizadoEm: new Date().toISOString(),
     }, { merge: true });
-    alert("Simulação salva.");
+    toast("Simulação salva.");
   };
 
   const topo = el("div", { class: "row", style: "justify-content:space-between;align-items:center" },
@@ -264,7 +264,7 @@ async function telaAposentadoria(ctx) {
             el("td", {}, el("button", {
               class: "danger",
               onclick: async () => {
-                if (!confirm("Excluir este projeto?")) return;
+                if (!(await confirmar("Excluir este projeto?", "Excluir"))) return;
                 await deleteDoc(doc(db, "users", ctx.email, "projetos", pr.id));
                 recarregar();
               },
@@ -326,12 +326,12 @@ function abrirModalProjeto(ctx) {
     const valor = num(f.valorTotal);
     const qtd = Math.floor(num(f.quantidade)) || 1;
     const intervalo = Math.floor(num(f.intervaloAnos)) || 1;
-    if (!f.nome.trim()) return alert("Informe o nome do projeto.");
-    if (!(valor > 0)) return alert("Informe o valor total.");
-    if (!/^\d{4}-\d{2}$/.test(f.dataExecucao) || Number(f.dataExecucao.slice(0, 4)) < 2000) return alert("Informe o mês e o ano de execução.");
-    if (qtd < 1 || qtd > 360) return alert("A quantidade deve estar entre 1 e 360.");
+    if (!f.nome.trim()) return toast("Informe o nome do projeto.");
+    if (!(valor > 0)) return toast("Informe o valor total.");
+    if (!/^\d{4}-\d{2}$/.test(f.dataExecucao) || Number(f.dataExecucao.slice(0, 4)) < 2000) return toast("Informe o mês e o ano de execução.");
+    if (qtd < 1 || qtd > 360) return toast("A quantidade deve estar entre 1 e 360.");
     if (!f.aPrazo && f.repeticao === "personalizado" && (intervalo < 1 || intervalo > 50)) {
-      return alert("O intervalo deve estar entre 1 e 50 anos.");
+      return toast("O intervalo deve estar entre 1 e 50 anos.");
     }
     await addDoc(collection(db, "users", ctx.email, "projetos"), {
       prioridade: f.prioridade,

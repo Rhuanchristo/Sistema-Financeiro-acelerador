@@ -3,7 +3,7 @@
 // o cliente vê a própria proteção em modo somente leitura.
 import { db, doc, addDoc, updateDoc, deleteDoc, collection } from "../firebase.js";
 import { brl, num } from "../format.js";
-import { el, acao, abrirModal, toast } from "../ui.js";
+import { el, acao, abrirModal, toast, confirmar } from "../ui.js";
 import { recarregar } from "../router.js";
 
 export const BLOCOS_PROTECAO = [
@@ -73,13 +73,13 @@ const botoes = (modal, fn, rotulo) => el("div", { class: "row", style: "justify-
 
 function lerForm(f) {
   if (!f.desc.value.trim()) {
-    alert("Informe a descrição.");
+    toast("Informe a descrição.");
     return null;
   }
   const cobertura = num(f.cob.value);
   const premio = num(f.premio.value);
   if (cobertura < 0 || premio < 0) {
-    alert("Cobertura e prêmio não podem ser negativos.");
+    toast("Cobertura e prêmio não podem ser negativos.");
     return null;
   }
   return {
@@ -130,7 +130,7 @@ function modalEditar(ctx, bloco, it) {
 }
 
 async function excluir(ctx, it) {
-  if (!confirm("Excluir esta apólice?")) return;
+  if (!(await confirmar("Excluir esta apólice?", "Excluir"))) return;
   const ok = await gravar(() => deleteDoc(doc(db, "users", ctx.email, "protecao", it.id)), "Não foi possível excluir. Tente novamente.");
   if (ok) recarregar();
 }
