@@ -3,7 +3,7 @@
 import { db, doc, addDoc, updateDoc, deleteDoc, collection } from "../firebase.js";
 import { brl, num, pct, MESES } from "../format.js";
 import { CATEGORIAS_PATRIMONIO } from "../calc.js";
-import { el, acao, abrirModal, toast, campoMes } from "../ui.js";
+import { el, acao, abrirModal, toast, campoMes, confirmar } from "../ui.js";
 import { recarregar, ir, hashFerramenta } from "../router.js";
 
 const TIPO = Object.fromEntries(CATEGORIAS_PATRIMONIO.map(([k, l, t]) => [k, { rotulo: l, tipo: t }]));
@@ -87,12 +87,12 @@ const botoes = (modal, fn, rotulo) => el("div", { class: "row", style: "justify-
 
 function lerForm(f) {
   if (!f.desc.value.trim()) {
-    alert("Informe a descrição.");
+    toast("Informe a descrição.");
     return null;
   }
   const valor = num(f.val.value);
   if (valor < 0) {
-    alert("O valor não pode ser negativo.");
+    toast("O valor não pode ser negativo.");
     return null;
   }
   return {
@@ -153,11 +153,11 @@ function modalAtualizarMes(ctx, it) {
     const ym = mes.value;
     const v = num(val.value);
     if (!ym) {
-      alert("Escolha o mês.");
+      toast("Escolha o mês.");
       return;
     }
     if (v < 0) {
-      alert("O valor não pode ser negativo.");
+      toast("O valor não pode ser negativo.");
       return;
     }
     const extra = ym === mesAtualYM() ? { valor: v } : {};
@@ -181,7 +181,7 @@ function modalAtualizarMes(ctx, it) {
 }
 
 async function excluir(ctx, it) {
-  if (!confirm("Excluir este item e todo o seu histórico?")) return;
+  if (!(await confirmar("Excluir este item e todo o seu histórico?", "Excluir"))) return;
   const ok = await gravar(() => deleteDoc(doc(db, "users", ctx.email, "patrimonio", it.id)), "Não foi possível excluir. Tente novamente.");
   if (ok) recarregar();
 }

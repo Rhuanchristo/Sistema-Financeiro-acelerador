@@ -157,8 +157,8 @@ export function abrirImportacao(ctx, dados) {
 
   const ler = async () => {
     const f = arquivo.files && arquivo.files[0];
-    if (!f) return alert("Escolha um arquivo.");
-    if (!mes.value) return alert("Escolha o mês de lançamento.");
+    if (!f) return toast("Escolha um arquivo.");
+    if (!mes.value) return toast("Escolha o mês de lançamento.");
     status.textContent = "Lendo o arquivo...";
     try {
       const itens = await lerArquivo(f, Number(mes.value.slice(0, 4)));
@@ -204,10 +204,10 @@ export function abrirImportacao(ctx, dados) {
 
   const lancar = async () => {
     const marcadas = linhas.filter((r) => r.inputs.incluir.checked);
-    if (marcadas.length === 0) return alert("Marque pelo menos um lançamento.");
+    if (marcadas.length === 0) return toast("Marque pelo menos um lançamento.");
     for (const r of marcadas) {
-      if (!(valorLinha(r) > 0)) return alert("Há um valor inválido em \"" + r.inputs.desc.value + "\".");
-      if (!r.inputs.cat.value.trim()) return alert("Informe a categoria de \"" + r.inputs.desc.value + "\".");
+      if (!(valorLinha(r) > 0)) return toast("Há um valor inválido em \"" + r.inputs.desc.value + "\".");
+      if (!r.inputs.cat.value.trim()) return toast("Informe a categoria de \"" + r.inputs.desc.value + "\".");
     }
     const colecao = collection(db, "users", ctx.email, "lancamentos");
     const criadoEm = new Date().toISOString();

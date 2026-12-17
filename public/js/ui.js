@@ -129,6 +129,25 @@ export function abrirModal({ titulo, conteudo = [], largura = 640, aoFechar } = 
 }
 
 // Mensagem curta no canto da tela, some sozinha.
+// Pergunta de confirmação dentro do sistema (no lugar do confirm nativo). Resolve true só se a pessoa confirmar.
+export function confirmar(mensagem, textoConfirmar = "Confirmar") {
+  return new Promise((resolve) => {
+    let resposta = false;
+    const modal = abrirModal({
+      titulo: "Confirmar ação",
+      largura: 420,
+      aoFechar: () => resolve(resposta),
+      conteudo: [
+        el("p", {}, mensagem),
+        el("div", { style: "display:flex;gap:8px;justify-content:flex-end;margin-top:16px" },
+          el("button", { type: "button", class: "ghost", onclick: () => modal.fechar() }, "Cancelar"),
+          el("button", { type: "button", onclick: () => { resposta = true; modal.fechar(); } }, textoConfirmar),
+        ),
+      ],
+    });
+  });
+}
+
 export function toast(msg, ms = 4000) {
   const t = el("div", {
     role: "status",

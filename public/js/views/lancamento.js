@@ -2,7 +2,7 @@
 import { db, doc, collection, writeBatch } from "../firebase.js";
 import { brl, num, soma, addMeses, mesNome, mesAtual } from "../format.js";
 import { entidadeDe, SUGESTOES } from "../calc.js";
-import { el, abrirModal, acao, toast, campoMes } from "../ui.js";
+import { el, abrirModal, acao, toast, campoMes, confirmar } from "../ui.js";
 import { recarregar } from "../router.js";
 import { listar } from "../data.js";
 import { abrirImportacao } from "./importar-lancamentos.js";
@@ -79,7 +79,7 @@ async function excluirLancamento(ctx, l, dados) {
     const msg = legado
       ? "Excluir este lançamento? Todas as parcelas dele serão removidas."
       : "Excluir este lançamento? Essa ação não pode ser desfeita.";
-    if (!confirm(msg)) return;
+    if (!(await confirmar(msg))) return;
     if (await excluirIds(ctx, [l.id])) recarregar();
     return;
   }
@@ -243,14 +243,14 @@ async function modalNovoLancamento(ctx) {
     const mesIni = data.value ? data.value.slice(0, 7) : "";
     const parcelado = parcela.valor() === "sim";
     const n = parcelado ? Math.floor(num(meses.value)) : 1;
-    if (!data.value) return alert("Informe a data.");
-    if (!(total > 0)) return alert("Informe um valor maior que zero.");
-    if (!classif) return alert("Escolha a classificação.");
-    if (!cat) return alert("Escolha ou informe a categoria.");
-    if (classif === "Metas" && !metaId) return alert("Escolha a meta de destino.");
-    if (!(n >= 1 && n <= 360)) return alert("O número de meses deve estar entre 1 e 360.");
+    if (!data.value) return toast("Informe a data.");
+    if (!(total > 0)) return toast("Informe um valor maior que zero.");
+    if (!classif) return toast("Escolha a classificação.");
+    if (!cat) return toast("Escolha ou informe a categoria.");
+    if (classif === "Metas" && !metaId) return toast("Escolha a meta de destino.");
+    if (!(n >= 1 && n <= 360)) return toast("O número de meses deve estar entre 1 e 360.");
     const valores = parcelado && forma.value === "parcelado" ? dividirValor(total, n) : Array(n).fill(total);
-    if (valores.some((v) => !(v > 0))) return alert("O valor é pequeno demais para dividir em " + n + " parcelas.");
+    if (valores.some((v) => !(v > 0))) return toast("O valor é pequeno demais para dividir em " + n + " parcelas.");
     const grupoId = novoGrupoId();
     const criadoEm = new Date().toISOString();
     const colecao = collection(db, "users", ctx.email, "lancamentos");
@@ -317,7 +317,7 @@ export function telaLancamento(ctx, dados) {
   const excluirSelecionados = async () => {
     const ids = [...selecionados];
     if (ids.length === 0) return;
-    if (!confirm("Excluir " + ids.length + " lançamento(s) selecionado(s)? Essa ação não pode ser desfeita.")) return;
+    if (!(await confirmar("Excluir " + ids.length + " lançamento(s) selecionado(s)? Essa ação não pode ser desfeita."))) return;
     if (!(await excluirIds(ctx, ids))) return;
     selecionados.clear();
     recarregar();
@@ -496,7 +496,7 @@ function encontrarSuspeitos(lancamentos) {
 // Mostra os possíveis duplicados para o usuário escolher; nada é excluído sem ser marcado.
 function verificarDuplicados(ctx, dados) {
   const grupos = encontrarSuspeitos(dados.lancamentos);
-  if (grupos.length === 0) return alert("Nenhum possível duplicado encontrado.");
+  if (grupos.length === 0) return toast("Nenhum possível duplicado encontrado.");
 
   const modal = abrirModal({ largura: 760 });
   const marcados = new Set();
@@ -517,7 +517,7 @@ function verificarDuplicados(ctx, dados) {
     const aviso = gruposInteiros
       ? "\n\nAtenção: em " + gruposInteiros + " grupo(s) você marcou todos os itens, então nenhum deles será mantido."
       : "";
-    if (!confirm("Excluir " + ids.length + " lançamento(s) marcado(s)? Essa ação não pode ser desfeita." + aviso)) return;
+    if (!(await confirmar("Excluir " + ids.length + " lançamento(s) marcado(s)? Essa ação não pode ser desfeita." + aviso))) return;
     if (!(await excluirIds(ctx, ids))) return;
     modal.fechar();
     recarregar();
@@ -587,13 +587,13 @@ function abrirEdicaoLancamento(ctx, l, dados) {
       const v = num(inVal.value);
       const cat = inCat.value.trim();
       const desc = inDesc.value.trim();
-      if (!cat) return alert("Informe a categoria.");
-      if (!(v > 0)) return alert("Informe um valor maior que zero.");
+      if (!cat) return toast("Informe a categoria.");
+      if (!(v > 0)) return toast("Informe um valor maior que zero.");
       const comuns = { categoria: cat, descricao: desc, entidade: inEnt.value };
       let operacoes;
       if (ehSerie) {
         const valores = serieParcelada ? dividirValor(v, serie.length) : serie.map(() => v);
-        if (valores.some((x) => !(x > 0))) return alert("O valor é pequeno demais para dividir em " + serie.length + " parcelas.");
+        if (valores.some((x) => !(x > 0))) return toast("O valor é pequeno demais para dividir em " + serie.length + " parcelas.");
         operacoes = serie.map((x, i) => (lote) => lote.update(refLancamento(ctx, x.id), { ...comuns, valorTotal: valores[i] }));
       } else if (ehTodos) {
         operacoes = iguais.map((x) => {

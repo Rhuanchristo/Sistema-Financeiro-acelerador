@@ -6,7 +6,7 @@ import {
 import { brl, num, soma, emailKey, mesAtual } from "../format.js";
 import { resumoAno, entidadeDe, projetar, PARAMS_APOSENT, PARAMETROS_PF } from "../calc.js";
 import { carregarUsuarios, carregarParametros, excluirDadosUsuario, SUBCOLECOES_USUARIO } from "../data.js";
-import { el, kpi, acao, abrirModal, toast } from "../ui.js";
+import { el, kpi, acao, abrirModal, toast, confirmar } from "../ui.js";
 import { ir, recarregar } from "../router.js";
 
 const URL_SISTEMA = "https://dashboard-financeiro-faaa2.web.app";
@@ -145,7 +145,7 @@ export async function montarClientes(user, conteudo) {
     el("button", {
       onclick: (e) => acao(e.currentTarget, async () => {
         const key = emailKey(emailNovo.value);
-        if (!key.includes("@")) return alert("Informe um e-mail válido.");
+        if (!key.includes("@")) return toast("Informe um e-mail válido.");
         await setDoc(doc(db, "users", key), {
           email: key,
           nome: nomeNovo.value.trim(),
@@ -164,7 +164,7 @@ export async function montarClientes(user, conteudo) {
       class: "ghost",
       style: "margin-left:8px;padding:2px 8px",
       onclick: async () => {
-        if (!confirm("Remover " + a + " da lista de administradores?")) return;
+        if (!(await confirmar("Remover " + a + " da lista de administradores?"))) return;
         await deleteDoc(doc(db, "admins", a));
         recarregar();
       },
@@ -176,7 +176,7 @@ export async function montarClientes(user, conteudo) {
     el("button", {
       onclick: (e) => acao(e.currentTarget, async () => {
         const key = emailKey(emailAdmin.value);
-        if (!key.includes("@")) return alert("Informe um e-mail válido.");
+        if (!key.includes("@")) return toast("Informe um e-mail válido.");
         await setDoc(doc(db, "admins", key), { email: key, criadoEm: new Date().toISOString() });
         recarregar();
       }),
@@ -235,9 +235,9 @@ function abrirEdicaoUsuario(u) {
   const salvar = async () => {
     const novoNome = nome.value.trim();
     const novoEmail = emailKey(email.value);
-    if (!novoEmail.includes("@")) return alert("Informe um e-mail válido.");
+    if (!novoEmail.includes("@")) return toast("Informe um e-mail válido.");
     const trocou = novoEmail !== u.email;
-    if (trocou && !confirm("Trocar o e-mail de " + u.email + " para " + novoEmail + "? Todos os dados serão movidos. O cliente precisará entrar com o novo e-mail.")) return;
+    if (trocou && !(await confirmar("Trocar o e-mail de " + u.email + " para " + novoEmail + "? Todos os dados serão movidos. O cliente precisará entrar com o novo e-mail."))) return;
     try {
       if (trocou) await migrarEmail(u.email, novoEmail, novoNome);
       else await updateDoc(doc(db, "users", u.email), { nome: novoNome });
@@ -266,13 +266,13 @@ function abrirEdicaoUsuario(u) {
 // Exclui o usuário e todos os seus dados (lançamentos, patrimônio, metas, projetos e configuração).
 async function excluirUsuario(u) {
   const nome = u.nome || u.email;
-  if (!confirm("Excluir " + nome + "? Todos os lançamentos, o patrimônio, as metas e os projetos dele serão apagados. Esta ação não pode ser desfeita.")) return;
+  if (!(await confirmar("Excluir " + nome + "? Todos os lançamentos, o patrimônio, as metas e os projetos dele serão apagados. Esta ação não pode ser desfeita."))) return;
   try {
     await excluirDadosUsuario(u.email);
     recarregar();
   } catch (err) {
     console.error(err);
-    alert("Não foi possível excluir o usuário. Tente novamente.");
+    toast("Não foi possível excluir o usuário. Tente novamente.");
   }
 }
 

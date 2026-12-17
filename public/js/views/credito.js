@@ -3,7 +3,7 @@
 // Pelas regras, só o administrador grava; o cliente vê em modo somente leitura.
 import { db, doc, addDoc, updateDoc, deleteDoc, collection } from "../firebase.js";
 import { brl, num, MESES } from "../format.js";
-import { el, acao, abrirModal, toast } from "../ui.js";
+import { el, acao, abrirModal, toast, confirmar } from "../ui.js";
 import { recarregar } from "../router.js";
 
 let grafico = null;
@@ -145,16 +145,16 @@ function modalCarta(ctx, c = {}) {
   const modal = abrirModal({ titulo: novo ? "Nova carta de consórcio" : "Editar carta de consórcio", largura: 680 });
   const salvar = async () => {
     const administradora = f.adm.value.trim();
-    if (!administradora) return alert("Informe a administradora.");
+    if (!administradora) return toast("Informe a administradora.");
     const valorCredito = num(f.credito.value);
     const valorDivida = num(f.divida.value);
-    if (!(valorCredito > 0)) return alert("Informe o valor do crédito.");
-    if (valorDivida < 0) return alert("O valor da dívida não pode ser negativo.");
+    if (!(valorCredito > 0)) return toast("Informe o valor do crédito.");
+    if (valorDivida < 0) return toast("O valor da dívida não pode ser negativo.");
     const qtdPagas = Math.floor(Number(f.parcelas.value) || 0);
     const valorParcela = num(f.valorParcela.value);
     if (qtdPagas > 0) {
-      if (!f.data.value) return alert("Informe a data de aquisição para registrar as parcelas já pagas.");
-      if (!(valorParcela > 0)) return alert("Informe o valor da parcela.");
+      if (!f.data.value) return toast("Informe a data de aquisição para registrar as parcelas já pagas.");
+      if (!(valorParcela > 0)) return toast("Informe o valor da parcela.");
     }
     const dados = {
       administradora,
@@ -214,8 +214,8 @@ function modalPagamento(ctx, c) {
   const modal = abrirModal({ titulo: "Registrar pagamento", largura: 520 });
   const salvar = async () => {
     const v = num(valor.value);
-    if (!data.value) return alert("Informe a data do pagamento.");
-    if (!(v > 0)) return alert("Informe o valor pago.");
+    if (!data.value) return toast("Informe a data do pagamento.");
+    if (!(v > 0)) return toast("Informe o valor pago.");
     const atuais = Array.isArray(c.pagamentos) ? c.pagamentos : [];
     const novos = [...atuais, { data: data.value, valor: v, obs: obs.value.trim() }];
     const ok = await gravar(() => updateDoc(doc(db, "users", ctx.email, "consorcios", c.id), {
@@ -242,13 +242,13 @@ function modalPagamento(ctx, c) {
 }
 
 async function excluirCarta(ctx, c) {
-  if (!confirm("Excluir a carta de " + (c.administradora || "consórcio") + " e todos os seus pagamentos?")) return;
+  if (!(await confirmar("Excluir a carta de " + (c.administradora || "consórcio") + " e todos os seus pagamentos?"))) return;
   const ok = await gravar(() => deleteDoc(doc(db, "users", ctx.email, "consorcios", c.id)), "Não foi possível excluir. Tente novamente.");
   if (ok) recarregar();
 }
 
 async function excluirPagamento(ctx, c, indice) {
-  if (!confirm("Excluir este pagamento?")) return;
+  if (!(await confirmar("Excluir este pagamento?"))) return;
   const novos = (c.pagamentos || []).filter((_, i) => i !== indice);
   const ok = await gravar(() => updateDoc(doc(db, "users", ctx.email, "consorcios", c.id), {
     pagamentos: novos,
