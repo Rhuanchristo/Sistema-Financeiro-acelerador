@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   expandirLancamentos, resumoAno, calcPatrimonio, projetar, ocorrenciasProjeto,
-  entidadeDe, PARAMETROS_PF, PARAMS_APOSENT,
+  entidadeDe, PARAMETROS_PF, PARAMS_APOSENT, descricaoForma, nomeTipo, nomePrioridade,
 } from "../public/js/calc.js";
 
 const perto = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg ?? ""} esperado ${b}, veio ${a}`);
@@ -168,4 +168,21 @@ test("ocorrenciasProjeto: única, anual, a prazo e fora da janela", () => {
   assert.deepEqual(ocorrenciasProjeto({ valorTotal: 300, dataExecucao: "2024-02", aPrazo: true, quantidade: 3 }, "2024-01", 12),
     [[1, 100], [2, 100], [3, 100]]);
   assert.deepEqual(ocorrenciasProjeto({ valorTotal: 100, dataExecucao: "2023-01" }, "2024-01", 12), []);
+});
+
+test("descricaoForma: única, parcelado, mensal, anual e a cada N anos", () => {
+  assert.equal(descricaoForma({}), "Única");
+  assert.equal(descricaoForma({ repeticao: "unica" }), "Única");
+  assert.equal(descricaoForma({ aPrazo: true, quantidade: 12 }), "12x parcelas mensais");
+  assert.equal(descricaoForma({ repeticao: "mensal", quantidade: 6 }), "6x mensal");
+  assert.equal(descricaoForma({ repeticao: "anual", quantidade: 3 }), "3x anual");
+  assert.equal(descricaoForma({ repeticao: "personalizado", quantidade: 2, intervaloAnos: 4 }), "2x a cada 4 anos");
+  assert.equal(descricaoForma({ repeticao: "personalizado", quantidade: 2 }), "2x a cada 1 anos");
+});
+
+test("nomeTipo e nomePrioridade mostram o rótulo e devolvem a chave quando desconhecida", () => {
+  assert.equal(nomeTipo("viagem"), "Viagem");
+  assert.equal(nomeTipo("tipo-inexistente"), "tipo-inexistente");
+  assert.equal(nomePrioridade("sonho"), "Sonho");
+  assert.equal(nomePrioridade("xyz"), "xyz");
 });
