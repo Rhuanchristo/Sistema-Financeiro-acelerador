@@ -41,7 +41,8 @@ async function comFalso(falso, fn) {
 
 test("montarEntrada inclui só respostas preenchidas e o nome do cliente", () => {
   const e = montarEntrada({ nome: "Paciente Fictício", respostas: { full_name: "Paciente Fictício", monthly_income: "8000", exp_food: "" } });
-  assert.match(e.sistema, /Paciente Fictício/);
+  assert.match(e.sistema, /Paciente/);
+  assert.equal(e.sistema.includes("Fictício"), false, "só o primeiro nome vai para a IA");
   assert.match(e.usuario, /- Renda líquida mensal .*: 8000/);
   assert.equal(e.usuario.includes("Alimentação"), false);
 });

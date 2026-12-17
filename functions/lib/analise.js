@@ -10,12 +10,24 @@ export const REGEX_ID = /^[A-Za-z0-9_-]{5,128}$/;
 const TAMANHO_MIN_ANALISE = 200;
 const TAMANHO_MAX_ANALISE = 60000;
 
+// Identificadores diretos não vão para a IA (minimização de dados). Idade e profissão continuam.
+export const CAMPOS_IDENTIFICADORES = [
+  "full_name", "birth_date", "cpf", "phone", "email", "address", "cep",
+  "spouse_name", "spouse_birth", "spouse_cpf",
+];
+
+// Só o primeiro nome aparece no prompt.
+export function primeiroNome(nome) {
+  return String(nome || "").trim().split(/\s+/)[0] || "cliente";
+}
+
 // Contexto enviado à IA: só as respostas preenchidas, agrupadas nas seções do formulário.
 export function montarContexto(respostas) {
   const linhas = [];
   for (const secao of SECOES) {
     const itens = [];
     for (const campo of secao.fields) {
+      if (CAMPOS_IDENTIFICADORES.includes(campo.key)) continue;
       const valor = typeof respostas?.[campo.key] === "string" ? respostas[campo.key].trim() : "";
       if (valor) itens.push(`- ${campo.label}: ${valor}`);
     }
@@ -69,7 +81,7 @@ export async function gerarAnalise({ auth, data, deps }) {
   const contexto = montarContexto(diagnostico.respostas);
   if (!contexto) throw new HttpsError("failed-precondition", "Este diagnóstico ainda não tem respostas para analisar.");
 
-  const nome = String(diagnostico.nome || diagnostico.respostas?.full_name || "cliente");
+  const nome = primeiroNome(diagnostico.nome || diagnostico.respostas?.full_name);
   let texto;
   try {
     texto = await deps.chamarIA(promptSistema(nome), `Respostas do cliente ${nome}:\n${contexto}`);

@@ -48,6 +48,7 @@ const envio = (extra = {}) => ({
   respostas: respostas({ full_name: "Maria da Silva" }),
   status: "novo",
   criadoEm: serverTimestamp(),
+  consentimento: { aceito: true, versao: "v1" },
   ...extra,
 });
 
@@ -112,6 +113,17 @@ test("data de criação enviada pelo navegador é recusada (precisa ser a do ser
   await assertFails(addDoc(collection(visitante(), "diagnosticos"), envio({ criadoEm: new Date("2020-01-01") })));
 });
 
+test("envio sem aceite do tratamento dos dados é recusado", opcoes, async () => {
+  const { consentimento, ...semAceite } = envio();
+  await assertFails(addDoc(collection(visitante(), "diagnosticos"), semAceite));
+});
+
+test("aceite falso ou de versão desconhecida é recusado", opcoes, async () => {
+  await assertFails(addDoc(collection(visitante(), "diagnosticos"), envio({ consentimento: { aceito: false, versao: "v1" } })));
+  await assertFails(addDoc(collection(visitante(), "diagnosticos"), envio({ consentimento: { aceito: true, versao: "v0" } })));
+  await assertFails(addDoc(collection(visitante(), "diagnosticos"), envio({ consentimento: true })));
+});
+
 test("respostas com chave fora do formulário são recusadas", opcoes, async () => {
   await assertFails(addDoc(collection(visitante(), "diagnosticos"), envio({
     respostas: { ...respostas({ full_name: "Maria da Silva" }), campoInventado: "x" },
@@ -157,6 +169,16 @@ test("administrador não grava status fora da lista nem altera a data de criaç�
   const ref = doc(adm, "diagnosticos", "d1");
   await assertFails(updateDoc(ref, { status: "apagado" }));
   await assertFails(updateDoc(ref, { criadoEm: new Date("2030-01-01") }));
+});
+
+test("administrador não altera o aceite registrado pela pessoa", opcoes, async () => {
+  const adm = comoUsuario(ADMIN);
+  const ref = doc(adm, "diagnosticos", "aceito");
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), "diagnosticos", "aceito"), envio({ criadoEm: new Date("2024-03-01") }));
+  });
+  await assertSucceeds(updateDoc(ref, { status: "analisado" }));
+  await assertFails(updateDoc(ref, { consentimento: { aceito: true, versao: "v0" } }));
 });
 
 test("administrador não cria campos fora da lista ao editar", opcoes, async () => {

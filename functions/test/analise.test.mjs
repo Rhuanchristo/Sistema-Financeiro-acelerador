@@ -121,9 +121,10 @@ test("resposta vazia ou curta demais não é gravada; a análise anterior perman
 });
 
 test("montarContexto inclui só respostas preenchidas, agrupadas por seção", () => {
-  const texto = montarContexto({ full_name: "Maria", monthly_income: "8000", exp_food: "   ", profession: "" });
+  const texto = montarContexto({ full_name: "Maria", monthly_income: "8000", exp_food: "   ", profession: "Médica" });
   assert.match(texto, /## Informações Pessoais/);
-  assert.match(texto, /- Nome completo: Maria/);
+  assert.equal(texto.includes("Nome completo"), false, "identificador direto não vai para a IA");
+  assert.match(texto, /- .*: Médica/);
   assert.match(texto, /- Renda líquida mensal/);
   assert.equal(texto.includes("Alimentação"), false, "campo em branco não entra");
   assert.equal(montarContexto({}), "");
